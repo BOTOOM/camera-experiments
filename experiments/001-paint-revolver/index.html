@@ -499,12 +499,18 @@
       return Math.abs(angleDelta(a, b));
     }
 
+    function videoSourceSize() {
+      return {
+        width: video.videoWidth || width,
+        height: video.videoHeight || height
+      };
+    }
+
     function videoFrameTransform() {
-      const sourceWidth = video.videoWidth || width;
-      const sourceHeight = video.videoHeight || height;
-      const scale = Math.min(width / sourceWidth, height / sourceHeight);
-      const drawnWidth = sourceWidth * scale;
-      const drawnHeight = sourceHeight * scale;
+      const source = videoSourceSize();
+      const scale = Math.min(width / source.width, height / source.height);
+      const drawnWidth = source.width * scale;
+      const drawnHeight = source.height * scale;
       return {
         drawnWidth,
         drawnHeight,
@@ -531,6 +537,17 @@
         z: acc.z + points[id].z / palmIds.length
       }), { x: 0, y: 0, z: 0 });
 
+      const sourceSize = videoSourceSize();
+      const sourcePoints = landmarks.map((point) => ({
+        x: point.x * sourceSize.width,
+        y: point.y * sourceSize.height
+      }));
+      const sourceCenter = palmIds.reduce((acc, id) => ({
+        x: acc.x + sourcePoints[id].x / palmIds.length,
+        y: acc.y + sourcePoints[id].y / palmIds.length
+      }), { x: 0, y: 0 });
+      const sourceScale = Math.max(distance(sourcePoints[0], sourcePoints[9]), 1);
+
       const fingers = [
         { tip: 8, pip: 6 },
         { tip: 12, pip: 10 },
@@ -551,7 +568,7 @@
       if (extended <= 1) pose = "puño";
       if (extended >= 3) pose = "abierta";
 
-      return { points, center, extended, pose, scale, rotationAngle };
+      return { points, center, sourceCenter, sourceScale, extended, pose, scale, rotationAngle };
     }
 
     function processHands(result) {
@@ -629,9 +646,9 @@
       const dt = Math.max((now - throwerState.previousTime) / 1000, 0.001);
 
       if (throwerState.previousCenter) {
-        const movement = Math.hypot(hand.center.x - throwerState.previousCenter.x, hand.center.y - throwerState.previousCenter.y);
-        throwerState.swipeSpeed = movement / Math.max(hand.scale, 1) / dt;
-        throwerState.scaleRate = ((hand.scale - throwerState.previousScale) / Math.max(throwerState.previousScale, 1)) / dt;
+        const movement = Math.hypot(hand.sourceCenter.x - throwerState.previousCenter.x, hand.sourceCenter.y - throwerState.previousCenter.y);
+        throwerState.swipeSpeed = movement / Math.max(hand.sourceScale, 1) / dt;
+        throwerState.scaleRate = ((hand.sourceScale - throwerState.previousScale) / Math.max(throwerState.previousScale, 1)) / dt;
       }
 
       throwerState.pose = hand.pose;
@@ -646,8 +663,8 @@
         lastThrowAt = now;
       }
 
-      throwerState.previousCenter = { ...hand.center };
-      throwerState.previousScale = hand.scale;
+      throwerState.previousCenter = { ...hand.sourceCenter };
+      throwerState.previousScale = hand.sourceScale;
       throwerState.previousTime = now;
     }
 
