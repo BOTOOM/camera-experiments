@@ -553,7 +553,9 @@
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
-      scene.add(new THREE.Points(sparkGeometry, material));
+      const points = new THREE.Points(sparkGeometry, material);
+      points.frustumCulled = false;
+      scene.add(points);
     }
 
     function initLightning() {
