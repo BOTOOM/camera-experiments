@@ -627,6 +627,14 @@
       wheelVelocity *= Math.exp(-dt * 1.55);
       if (Math.abs(wheelVelocity) < 0.1) wheelVelocity = 0;
 
+      const colorStep = TAU / COLORS.length;
+      if (!wheelVelocity) {
+        const snappedAngle = Math.round(wheelAngle / colorStep) * colorStep;
+        const snapDelta = angleDelta(snappedAngle, wheelAngle);
+        wheelAngle += snapDelta * Math.min(1, dt * 12);
+        if (Math.abs(snapDelta) < 0.002) wheelAngle = snappedAngle;
+      }
+
       const pointerAngle = -Math.PI / 2;
       let bestIndex = 0;
       let bestDistance = Infinity;
