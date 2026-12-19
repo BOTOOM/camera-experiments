@@ -427,6 +427,10 @@
       return Math.hypot(a.x - b.x, a.y - b.y);
     }
 
+    function distance3(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+    }
+
     function hexToRgb(hex) {
       const value = Number.parseInt(hex.slice(1), 16);
       return {
@@ -813,13 +817,13 @@
       }));
     }
 
-    function countExtendedFingers(points) {
-      const wrist = points[0];
+    function countExtendedFingers(landmarks) {
+      const wrist = landmarks[0];
       let count = 0;
       for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) {
-        if (distance(points[tip], wrist) > distance(points[pip], wrist) * 1.12) count += 1;
+        if (distance3(landmarks[tip], wrist) > distance3(landmarks[pip], wrist) * 1.1) count += 1;
       }
-      if (distance(points[4], points[17]) > distance(points[3], points[17]) * 1.06) count += 1;
+      if (distance3(landmarks[4], landmarks[17]) > distance3(landmarks[3], landmarks[17]) * 1.05) count += 1;
       return clamp(count, 0, 5);
     }
 
@@ -834,7 +838,7 @@
         points,
         center,
         scale: Math.max(distance(points[0], points[9]), 1),
-        count: countExtendedFingers(points)
+        count: countExtendedFingers(landmarks)
       };
     }
 
