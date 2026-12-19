@@ -369,6 +369,7 @@
     let lastThrowAt = 0;
     let wheelAngle = 0;
     let wheelVelocity = 0;
+    let wheelTargetAngle = null;
     let previousSelectorAngle = null;
     let previousSelectorTime = 0;
     let lastAim = null;
@@ -609,6 +610,7 @@
         if (Math.abs(delta) < 0.48) {
           const handOmega = delta / dt;
           if (Math.abs(handOmega) > 0.42) {
+            wheelTargetAngle = null;
             wheelVelocity = clamp(wheelVelocity * 0.62 + handOmega * 0.86, -13, 13);
           }
         }
@@ -619,13 +621,26 @@
     }
 
     function spinWheel(direction = 1) {
-      wheelVelocity = clamp(wheelVelocity + direction * 7.2, -13, 13);
+      const colorStep = TAU / COLORS.length;
+      const baseAngle = wheelTargetAngle ?? Math.round(wheelAngle / colorStep) * colorStep;
+      wheelTargetAngle = baseAngle + direction * colorStep;
     }
 
     function updateWheel(dt) {
-      wheelAngle += wheelVelocity * dt;
-      wheelVelocity *= Math.exp(-dt * 1.55);
-      if (Math.abs(wheelVelocity) < 0.1) wheelVelocity = 0;
+      if (wheelTargetAngle !== null) {
+        const targetDelta = wheelTargetAngle - wheelAngle;
+        wheelVelocity = clamp(targetDelta * 10, -10, 10);
+        wheelAngle += wheelVelocity * dt;
+        if (Math.abs(targetDelta) < 0.015) {
+          wheelAngle = wheelTargetAngle;
+          wheelVelocity = 0;
+          wheelTargetAngle = null;
+        }
+      } else {
+        wheelAngle += wheelVelocity * dt;
+        wheelVelocity *= Math.exp(-dt * 1.55);
+        if (Math.abs(wheelVelocity) < 0.1) wheelVelocity = 0;
+      }
 
       const colorStep = TAU / COLORS.length;
       if (!wheelVelocity) {
