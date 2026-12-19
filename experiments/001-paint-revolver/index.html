@@ -497,10 +497,25 @@
       return Math.abs(angleDelta(a, b));
     }
 
+    function videoCoverTransform() {
+      const sourceWidth = video.videoWidth || width;
+      const sourceHeight = video.videoHeight || height;
+      const scale = Math.max(width / sourceWidth, height / sourceHeight);
+      const drawnWidth = sourceWidth * scale;
+      const drawnHeight = sourceHeight * scale;
+      return {
+        drawnWidth,
+        drawnHeight,
+        offsetX: (width - drawnWidth) / 2,
+        offsetY: (height - drawnHeight) / 2
+      };
+    }
+
     function toScreenLandmarks(landmarks) {
+      const frame = videoCoverTransform();
       return landmarks.map((point) => ({
-        x: (1 - point.x) * width,
-        y: point.y * height,
+        x: frame.offsetX + (1 - point.x) * frame.drawnWidth,
+        y: frame.offsetY + point.y * frame.drawnHeight,
         z: point.z
       }));
     }
