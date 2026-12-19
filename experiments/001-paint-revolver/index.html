@@ -622,8 +622,13 @@
 
     function spinWheel(direction = 1) {
       const colorStep = TAU / COLORS.length;
-      const baseAngle = wheelTargetAngle ?? Math.round(wheelAngle / colorStep) * colorStep;
-      wheelTargetAngle = baseAngle + direction * colorStep;
+      const currentDetent = Math.round(wheelAngle / colorStep) * colorStep;
+      const baseAngle = wheelTargetAngle ?? currentDetent;
+      const proposedTarget = baseAngle + direction * colorStep;
+      const nearestAllowedTarget = currentDetent + direction * colorStep;
+      wheelTargetAngle = direction > 0
+        ? Math.min(proposedTarget, nearestAllowedTarget)
+        : Math.max(proposedTarget, nearestAllowedTarget);
     }
 
     function updateWheel(dt) {
