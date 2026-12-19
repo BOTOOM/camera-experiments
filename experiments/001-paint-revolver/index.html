@@ -1009,6 +1009,7 @@
     }, { passive: true });
 
     addEventListener("keydown", (event) => {
+      if (!overlay.classList.contains("hidden")) return;
       if (event.code === "KeyC") spinWheel(1);
       if (event.code === "Space") {
         event.preventDefault();
