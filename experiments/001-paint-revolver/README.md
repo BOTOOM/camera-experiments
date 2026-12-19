@@ -12,7 +12,7 @@ No requiere build ni instalación:
 python3 -m http.server 4173
 ```
 
-Luego abrir `http://localhost:4173/experiments/001-paint-revolver/` desde la raíz del repo, o servir directamente esta carpeta.
+Luego abrir `http://localhost:4173/experiments/001-paint-revolver/` desde la raíz del repo. Servir la carpeta de forma aislada todavía ejecuta el experimento, pero no cargará los estilos compartidos de `assets/`.
 
 El navegador necesita `localhost` o HTTPS para permitir acceso a la cámara.
 
@@ -33,7 +33,7 @@ El navegador necesita `localhost` o HTTPS para permitir acceso a la cámara.
 
 ## Stack
 
-- HTML/CSS/JavaScript en un solo archivo.
+- HTML/CSS/JavaScript estático, con tokens y fuentes compartidos en `assets/`.
 - MediaPipe Hand Landmarker (`@mediapipe/tasks-vision`) mediante CDN.
 - Canvas 2D para paint, partículas, ruleta, crosshair y skeleton overlay.
 - Tracking local en el navegador; el video no se envía a un servidor.
