@@ -655,11 +655,13 @@
       const wrist = hand.points[0];
       const indexTip = hand.points[8];
       const middleTip = hand.points[12];
+      let originTip = middleTip;
       let vx = middleTip.x - wrist.x;
       let vy = middleTip.y - wrist.y;
       let length = Math.hypot(vx, vy);
 
       if (length < hand.scale * 0.55) {
+        originTip = indexTip;
         vx = indexTip.x - wrist.x;
         vy = indexTip.y - wrist.y;
         length = Math.hypot(vx, vy);
@@ -673,8 +675,8 @@
       const uy = vy / length;
       const projection = clamp(hand.scale * 1.65, 100, 270);
       return {
-        x: clamp(middleTip.x + ux * projection, width * 0.055, width * 0.945),
-        y: clamp(middleTip.y + uy * projection, height * 0.075, height * 0.86),
+        x: clamp(originTip.x + ux * projection, width * 0.055, width * 0.945),
+        y: clamp(originTip.y + uy * projection, height * 0.075, height * 0.86),
         ux,
         uy,
         confident: length > hand.scale * 0.42
