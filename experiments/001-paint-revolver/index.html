@@ -685,8 +685,8 @@
       const startX = hand.center.x;
       const startY = hand.center.y;
       const aim = explicitTarget || getAimPoint(hand) || { x: width / 2, y: height / 2 };
-      const targetX = clamp(aim.x, width * 0.04, width * 0.96);
-      const targetY = clamp(aim.y, height * 0.06, height * 0.9);
+      const targetX = explicitTarget ? aim.x : clamp(aim.x, width * 0.04, width * 0.96);
+      const targetY = explicitTarget ? aim.y : clamp(aim.y, height * 0.06, height * 0.9);
       const travel = Math.hypot(targetX - startX, targetY - startY);
       const arc = clamp(travel * 0.28, 40, 150);
       const color = colorAt(selectedColor).value;
