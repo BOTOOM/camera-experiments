@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Laboratorio de experimentos web controlados por cámara, gestos y visión artificial." />
+  <title>Camera Experiments</title>
+  <link rel="stylesheet" href="assets/css/site.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      background:
+        linear-gradient(rgb(238 240 245 / 0.018) 1px, transparent 1px) 0 0 / 100% 4px,
+        var(--page);
+    }
+
+    .site-header {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      padding: 0 clamp(20px, 4vw, 48px);
+      border-bottom: 1px solid var(--hairline);
+      background: rgb(7 8 13 / 84%);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand,
+    .nav-links,
+    .hero-actions,
+    .experiment-meta,
+    .experiment-link,
+    .footer-inner {
+      display: flex;
+      align-items: center;
+    }
+
+    .brand {
+      gap: 12px;
+      font: 500 16px/1 var(--font-body);
+      text-decoration: none;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 3px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .nav-links {
+      gap: 4px;
+    }
+
+    .nav-links a {
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 160ms var(--ease), background-color 160ms var(--ease);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      background: rgb(238 240 245 / 6%);
+    }
+
+    main { overflow: hidden; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.82fr) minmax(480px, 1.18fr);
+      align-items: center;
+      gap: clamp(40px, 6vw, 96px);
+      min-height: 100vh;
+      padding: 128px clamp(20px, 5vw, 72px) 72px;
+    }
+
+    .hero-copy {
+      max-width: 580px;
+    }
+
+    .quiet-meta {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p { margin-top: 0; }
+
+    h1,
+    h2 {
+      font-family: var(--font-display);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+    }
+
+    h1 {
+      max-width: 11ch;
+      margin-bottom: 24px;
+      font-size: clamp(48px, 7.2vw, 88px);
+      line-height: 0.96;
+      text-wrap: balance;
+    }
+
+    .hero-copy > p:not(.quiet-meta) {
+      max-width: 34rem;
+      margin-bottom: 32px;
+      color: var(--text-secondary);
+      font-size: 17px;
+      line-height: 1.58;
+    }
+
+    .hero-actions {
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-proof {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 16px;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hairline);
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .hero-proof strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .experiment-preview {
+      position: relative;
+      display: block;
+      min-height: min(620px, 72vh);
+      overflow: hidden;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 20px;
+      background: #0b0d14;
+      box-shadow: 0 32px 90px rgb(0 0 0 / 42%);
+      text-decoration: none;
+    }
+
+    .experiment-preview::before {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      z-index: 2;
+      border: 1px solid rgb(238 240 245 / 10%);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    .preview-top,
+    .preview-bottom {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      z-index: 4;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .preview-top { top: 24px; }
+    .preview-bottom { bottom: 24px; color: var(--text-muted); }
+
+    .preview-title {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .paint-field {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 56% 45%, rgb(238 240 245 / 4%), transparent 28%),
+        #0b0d14;
+    }
+
+    .splat {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.92;
+      filter: blur(0.2px);
+    }
+
+    .splat::before,
+    .splat::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .splat::before {
+      width: 42%;
+      height: 42%;
+      left: -24%;
+      top: 18%;
+    }
+
+    .splat::after {
+      width: 30%;
+      height: 30%;
+      right: -18%;
+      bottom: 8%;
+    }
+
+    .splat-red {
+      width: 128px;
+      height: 118px;
+      left: 13%;
+      top: 26%;
+      background: #ef4444;
+      box-shadow: 34px 48px 0 -28px #ef4444, -28px 74px 0 -34px #ef4444;
+    }
+
+    .splat-cyan {
+      width: 78px;
+      height: 72px;
+      right: 16%;
+      top: 19%;
+      background: #06b6d4;
+      opacity: 0.78;
+    }
+
+    .splat-yellow {
+      width: 58px;
+      height: 54px;
+      right: 28%;
+      bottom: 27%;
+      background: #facc15;
+      opacity: 0.74;
+    }
+
+    .wheel {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      width: 220px;
+      height: 220px;
+      transform: translate(-50%, -50%);
+    }
+
+    .wheel-ring {
+      position: absolute;
+      inset: 34px;
+      border: 1px solid rgb(238 240 245 / 28%);
+      border-radius: 50%;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      left: 50%;
+      top: 8px;
+      width: 0;
+      height: 0;
+      border-right: 7px solid transparent;
+      border-left: 7px solid transparent;
+      border-top: 10px solid var(--text);
+      transform: translateX(-50%);
+    }
+
+    .wheel-color {
+      position: absolute;
+      width: 25px;
+      height: 25px;
+      border: 2px solid rgb(255 255 255 / 54%);
+      border-radius: 50%;
+      background: var(--c);
+    }
+
+    .wheel-color.active {
+      width: 32px;
+      height: 32px;
+      border-color: white;
+    }
+
+    .wc1 { left: 96px; top: 8px; --c: #ef4444; }
+    .wc2 { left: 164px; top: 60px; --c: #f97316; }
+    .wc3 { left: 164px; top: 134px; --c: #facc15; }
+    .wc4 { left: 96px; top: 172px; --c: #22c55e; }
+    .wc5 { left: 28px; top: 134px; --c: #06b6d4; }
+    .wc6 { left: 28px; top: 60px; --c: #a855f7; }
+
+    .crosshair {
+      position: absolute;
+      right: 19%;
+      bottom: 18%;
+      width: 64px;
+      height: 64px;
+      border: 2px solid #ef4444;
+      border-radius: 50%;
+    }
+
+    .crosshair::before,
+    .crosshair::after {
+      content: "";
+      position: absolute;
+      background: #ef4444;
+    }
+
+    .crosshair::before {
+      left: 50%;
+      top: -12px;
+      width: 2px;
+      height: 88px;
+    }
+
+    .crosshair::after {
+      left: -12px;
+      top: 50%;
+      width: 88px;
+      height: 2px;
+    }
+
+    .hand-line {
+      position: absolute;
+      left: 20%;
+      bottom: 16%;
+      width: 220px;
+      height: 220px;
+      color: rgb(238 240 245 / 58%);
+    }
+
+    .hand-line path,
+    .hand-line circle {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .section {
+      padding: 88px clamp(20px, 5vw, 72px);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 32px;
+      max-width: 1180px;
+      margin: 0 auto 36px;
+    }
+
+    .section-header h2 {
+      margin-bottom: 0;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.04;
+    }
+
+    .section-header p {
+      max-width: 390px;
+      margin-bottom: 0;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .experiment-list {
+      max-width: 1180px;
+      margin: 0 auto;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .experiment-row {
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr) auto;
+      gap: 28px;
+      align-items: center;
+      padding: 28px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .experiment-number {
+      color: var(--text-muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .experiment-row h3 {
+      margin-bottom: 8px;
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .experiment-row p {
+      max-width: 680px;
+      margin-bottom: 14px;
+      color: var(--text-secondary);
+      line-height: 1.52;
+    }
+
+    .experiment-meta {
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .experiment-meta span {
+      padding: 4px 8px;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+    }
+
+    .how-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: clamp(36px, 6vw, 96px);
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .how-grid h2 {
+      max-width: 10ch;
+      margin-bottom: 24px;
+      font-size: clamp(36px, 5vw, 64px);
+      line-height: 0.98;
+    }
+
+    .how-grid > div > p {
+      max-width: 32rem;
+      color: var(--text-secondary);
+      font-size: 16px;
+      line-height: 1.58;
+    }
+
+    .steps {
+      display: grid;
+      gap: 0;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 16px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .step span {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step h3 {
+      margin-bottom: 6px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .step p {
+      margin-bottom: 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .pages-note {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      background: var(--surface);
+    }
+
+    .pages-note h2 {
+      margin-bottom: 10px;
+      font-size: 24px;
+    }
+
+    .pages-note p {
+      max-width: 720px;
+      margin-bottom: 0;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .footer-inner {
+      justify-content: space-between;
+      gap: 20px;
+      padding: 28px clamp(20px, 5vw, 72px);
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .footer-inner a { color: var(--text-secondary); }
+
+    @media (max-width: 980px) {
+      .hero {
+        grid-template-columns: 1fr;
+        align-items: start;
+        min-height: auto;
+      }
+
+      .hero-copy { max-width: 680px; }
+      h1 { max-width: 12ch; }
+      .experiment-preview { min-height: 520px; }
+      .section-header { align-items: start; flex-direction: column; }
+      .how-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .site-header {
+        height: 64px;
+        padding-inline: 16px;
+      }
+
+      .brand small,
+      .nav-links a[href="#como-funciona"] { display: none; }
+
+      .hero {
+        padding: 104px 16px 56px;
+        gap: 40px;
+      }
+
+      h1 { font-size: 44px; }
+
+      .hero-proof {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .experiment-preview {
+        min-height: 420px;
+        border-radius: 16px;
+      }
+
+      .wheel {
+        transform: translate(-50%, -50%) scale(0.78);
+      }
+
+      .hand-line {
+        left: 6%;
+        bottom: 7%;
+        transform: scale(0.7);
+        transform-origin: bottom left;
+      }
+
+      .section { padding: 64px 16px; }
+      .experiment-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .experiment-link { justify-self: start; }
+      .step { grid-template-columns: 36px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Camera Experiments">
+      <span class="mark" aria-hidden="true"><span></span></span>
+      <span>Camera Experiments<small>laboratorio de gestos</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="#experimentos">Experimentos</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="https://github.com/BOTOOM/camera-experiments">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="quiet-meta">Visión artificial en el navegador, sin backend obligatorio</p>
+        <h1 id="hero-title">Interfaces que responden a tus manos</h1>
+        <p>Una colección de experimentos estáticos donde la webcam se convierte en entrada: pintar, girar controles, apuntar y lanzar objetos sin tocar la pantalla.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="experiments/001-paint-revolver/">Abrir Paint Revolver</a>
+          <a class="button button-secondary" href="https://github.com/BOTOOM/camera-experiments">Ver código</a>
+        </div>
+        <div class="hero-proof" aria-label="Características del laboratorio">
+          <div><strong>21 puntos por mano</strong>MediaPipe local</div>
+          <div><strong>Canvas 2D</strong>render en tiempo real</div>
+          <div><strong>HTML estático</strong>listo para GitHub Pages</div>
+        </div>
+      </div>
+
+      <a class="experiment-preview" href="experiments/001-paint-revolver/" aria-label="Abrir el experimento Paint Revolver">
+        <div class="preview-top"><span>001</span><span class="preview-title">Paint Revolver</span><span>webcam</span></div>
+        <div class="paint-field" aria-hidden="true">
+          <i class="splat splat-red"></i>
+          <i class="splat splat-cyan"></i>
+          <i class="splat splat-yellow"></i>
+          <svg class="hand-line" viewBox="0 0 220 220" aria-hidden="true">
+            <path d="M70 190 C78 152 72 126 82 100 C87 87 99 88 101 101 L105 126" />
+            <path d="M104 128 C104 100 103 78 112 63 C118 54 129 58 129 70 L130 122" />
+            <path d="M130 122 C134 98 139 81 148 75 C157 70 165 78 161 91 L153 126" />
+            <path d="M153 128 C162 112 171 105 179 109 C187 113 184 124 176 135 C160 156 147 174 132 190" />
+            <path d="M70 190 C91 202 113 203 132 190" />
+            <circle cx="103" cy="126" r="4" />
+          </svg>
+          <div class="wheel">
+            <span class="wheel-ring"></span>
+            <span class="wheel-pointer"></span>
+            <span class="wheel-color wc1 active"></span>
+            <span class="wheel-color wc2"></span>
+            <span class="wheel-color wc3"></span>
+            <span class="wheel-color wc4"></span>
+            <span class="wheel-color wc5"></span>
+            <span class="wheel-color wc6"></span>
+          </div>
+          <span class="crosshair"></span>
+        </div>
+        <div class="preview-bottom"><span>ruleta con inercia</span><span>puntería con crosshair</span><span>splats persistentes</span></div>
+      </a>
+    </section>
+
+    <section id="experimentos" class="section" aria-labelledby="experiments-title">
+      <div class="section-header">
+        <h2 id="experiments-title">Experimentos disponibles</h2>
+        <p>Cada experimento es una carpeta autocontenida. Se puede abrir directo, copiar o iterar sin depender de un build.</p>
+      </div>
+      <div class="experiment-list">
+        <article class="experiment-row">
+          <span class="experiment-number">001</span>
+          <div>
+            <h3>Paint Revolver</h3>
+            <p>Ruleta de color con inercia en una mano, carga de pintura con la otra y lanzamiento hacia una mira calculada desde los dedos.</p>
+            <div class="experiment-meta" aria-label="Tecnologías y gestos">
+              <span>MediaPipe</span><span>Canvas 2D</span><span>dos manos</span><span>gestos dinámicos</span>
+            </div>
+          </div>
+          <a class="button button-secondary button-small experiment-link" href="experiments/001-paint-revolver/">Abrir experimento</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="section" aria-labelledby="how-title">
+      <div class="how-grid">
+        <div>
+          <h2 id="how-title">La cámara es el control</h2>
+          <p>El navegador captura video, MediaPipe estima landmarks localmente y cada experimento convierte esos puntos en estados, velocidad, dirección e intención. Ningún frame necesita salir del dispositivo.</p>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <span>01</span>
+            <div><h3>Detectar manos</h3><p>Hand Landmarker entrega posición, forma, orientación y handedness hasta dos manos.</p></div>
+          </div>
+          <div class="step">
+            <span>02</span>
+            <div><h3>Interpretar intención</h3><p>Reglas geométricas y máquinas de estado convierten puño, palma, rotación y empuje en acciones.</p></div>
+          </div>
+          <div class="step">
+            <span>03</span>
+            <div><h3>Renderizar respuesta</h3><p>Canvas 2D o WebGL dibuja trazos, partículas, miras y física en tiempo real.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="pages-title">
+      <div class="pages-note">
+        <h2 id="pages-title">Publicación estática</h2>
+        <p>El sitio no requiere build ni servidor de aplicación. El workflow copia la landing, los experimentos y los assets a un artifact de GitHub Pages; la activación del origen queda en la configuración del repositorio.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>Camera Experiments por Edwar Díaz</span>
+      <a href="https://github.com/BOTOOM/camera-experiments">BOTOOM/camera-experiments</a>
+    </div>
+  </footer>
+</body>
+</html>
