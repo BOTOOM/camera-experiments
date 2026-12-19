@@ -849,14 +849,46 @@
       if (data.count > 0 && data.count !== hand.shapeCount) replaceShape(hand, data.count);
     }
 
+    function handednessLabel(result, index) {
+      const entry = result.handedness?.[index];
+      const category = (Array.isArray(entry) ? entry[0] : entry?.categories?.[0]) || entry;
+      return category?.categoryName || category?.displayName || "";
+    }
+
+    function slotForDetectedHand(hand, usedSlots) {
+      const label = hand.label.toLowerCase();
+      const preferred = label.includes("left") ? 0 : label.includes("right") ? 1 : null;
+      if (preferred !== null && !usedSlots.has(preferred)) return preferred;
+
+      let bestSlot = 0;
+      let bestDistance = Infinity;
+      for (let slot = 0; slot < hands.length; slot++) {
+        if (usedSlots.has(slot)) continue;
+        const slotDistance = Math.hypot(hand.center.x - hands[slot].x, hand.center.y - hands[slot].y);
+        if (slotDistance < bestDistance) {
+          bestDistance = slotDistance;
+          bestSlot = slot;
+        }
+      }
+      return bestSlot;
+    }
+
     function processHands(result, now) {
-      const detected = (result.landmarks || []).map(analyzeHand).sort((a, b) => a.center.x - b.center.x);
-      detected.slice(0, 2).forEach((hand, slot) => updateHand(slot, {
-        center: hand.center,
-        scale: hand.scale,
-        points: hand.points,
-        count: hand.count
-      }, now));
+      const detected = (result.landmarks || []).map((landmarks, index) => ({
+        ...analyzeHand(landmarks),
+        label: handednessLabel(result, index)
+      }));
+      const usedSlots = new Set();
+      detected.slice(0, 2).forEach((hand) => {
+        const slot = slotForDetectedHand(hand, usedSlots);
+        usedSlots.add(slot);
+        updateHand(slot, {
+          center: hand.center,
+          scale: hand.scale,
+          points: hand.points,
+          count: hand.count
+        }, now);
+      });
       const visible = detected.length;
       const counts = hands.map((hand) => isHandActive(hand, now) ? hand.count : 0);
       setStatus(visible ? `${visible} mano${visible === 1 ? "" : "s"} · ${counts.map((count) => SHAPE_NAMES[count]).join(" + ")}` : "Sin manos visibles", visible ? "ok" : "warn");
