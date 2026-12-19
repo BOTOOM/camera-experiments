@@ -29,7 +29,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      object-fit: cover;
+      object-fit: contain;
       transform: scaleX(-1);
       opacity: 0.24;
       filter: saturate(0.72) contrast(1.14) brightness(0.62);
@@ -498,10 +498,10 @@
       return Math.abs(angleDelta(a, b));
     }
 
-    function videoCoverTransform() {
+    function videoFrameTransform() {
       const sourceWidth = video.videoWidth || width;
       const sourceHeight = video.videoHeight || height;
-      const scale = Math.max(width / sourceWidth, height / sourceHeight);
+      const scale = Math.min(width / sourceWidth, height / sourceHeight);
       const drawnWidth = sourceWidth * scale;
       const drawnHeight = sourceHeight * scale;
       return {
@@ -513,7 +513,7 @@
     }
 
     function toScreenLandmarks(landmarks) {
-      const frame = videoCoverTransform();
+      const frame = videoFrameTransform();
       return landmarks.map((point) => ({
         x: frame.offsetX + (1 - point.x) * frame.drawnWidth,
         y: frame.offsetY + point.y * frame.drawnHeight,
