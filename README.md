@@ -17,6 +17,7 @@ Abrir `http://localhost:4173/` para ver la landing o entrar directo a un experim
 Los experimentos viven en `experiments/`, cada uno en una carpeta autocontenida.
 
 1. [Paint Revolver](experiments/001-paint-revolver/) — ruleta de color con inercia y lanzamiento de pintura mediante gestos bimanuales.
+2. [Finger Forms](experiments/002-finger-forms/) — formas 3D por número de dedos, con chispas y órbita entre manos.
 
 ## Publicación
 
